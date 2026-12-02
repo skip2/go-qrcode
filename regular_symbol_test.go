@@ -29,3 +29,22 @@ func TestBuildRegularSymbol(t *testing.T) {
 		}
 	}
 }
+
+func TestTimingPatternsStayBetweenFinderSeparators(t *testing.T) {
+	for version := 1; version <= 40; version++ {
+		size := 17 + 4*version
+		m := regularSymbol{size: size, symbol: newSymbol(size, 0)}
+		m.addTimingPatterns()
+
+		// Coordinates 7 and size-8 belong to the finder separators.
+		for i := 7; i <= size-8; i++ {
+			separator := i == 7 || i == size-8
+			if m.symbol.empty(i, 6) != separator || m.symbol.empty(6, i) != separator {
+				t.Fatalf("version %d: unexpected timing pattern extent at %d", version, i)
+			}
+			if !separator && (m.symbol.get(i, 6) != (i%2 == 0) || m.symbol.get(6, i) != (i%2 == 0)) {
+				t.Fatalf("version %d: unexpected timing pattern value at %d", version, i)
+			}
+		}
+	}
+}
