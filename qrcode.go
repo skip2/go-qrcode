@@ -389,6 +389,14 @@ func (q *QRCode) WriteFile(size int, filename string) error {
 // adding the terminator bits and padding, splitting the data into blocks and
 // applying the error correction, and selecting the best data mask.
 func (q *QRCode) encode() {
+	// The border is part of the symbol. Colors and image size are applied later.
+	if q.symbol != nil {
+		borderDisabled := q.symbol.quietZoneSize == 0
+		if borderDisabled == q.DisableBorder {
+			return
+		}
+	}
+
 	numTerminatorBits := q.version.numTerminatorBitsRequired(q.data.Len())
 
 	q.addTerminatorBits(numTerminatorBits)
@@ -419,7 +427,7 @@ func (q *QRCode) encode() {
 
 		//log.Printf("mask=%d p=%3d p1=%3d p2=%3d p3=%3d p4=%d\n", mask, p, s.penalty1(), s.penalty2(), s.penalty3(), s.penalty4())
 
-		if q.symbol == nil || p < penalty {
+		if mask == 0 || p < penalty {
 			q.symbol = s
 			q.mask = mask
 			penalty = p
