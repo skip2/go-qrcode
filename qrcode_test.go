@@ -4,9 +4,44 @@
 package qrcode
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 )
+
+func TestBitmapAfterBorderChange(t *testing.T) {
+	q, err := New("example", Medium)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, disable := range []bool{false, true, true, false} {
+		q.DisableBorder = disable
+		fresh, err := New(q.Content, q.Level)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fresh.DisableBorder = disable
+		want := fresh.Bitmap()
+		if got := q.Bitmap(); !reflect.DeepEqual(got, want) {
+			t.Fatalf("DisableBorder=%t: bitmap differs from a fresh code (got width %d, want %d)", disable, len(got), len(want))
+		}
+		if width := q.Image(-2).Bounds().Dx(); width != 2*len(want) {
+			t.Fatalf("DisableBorder=%t: image width %d, want %d", disable, width, 2*len(want))
+		}
+	}
+}
+
+func BenchmarkRepeatedBitmap(b *testing.B) {
+	q, err := New("example", Medium)
+	if err != nil {
+		b.Fatal(err)
+	}
+	q.Bitmap()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		q.Bitmap()
+	}
+}
 
 func TestQRCodeMaxCapacity(t *testing.T) {
 	if testing.Short() {
